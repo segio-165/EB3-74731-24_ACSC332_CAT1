@@ -15,6 +15,8 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+import javax.swing.SwingUtilities;
+
 public class MainApp extends Application {
 
     private final UserDAO userDAO = new UserDAO();
@@ -24,11 +26,13 @@ public class MainApp extends Application {
         showLogin(primaryStage);
     }
 
-    // ================= LOGIN SCREEN =================
+    // ==========================================
+    // LOGIN SCREEN
+    // ==========================================
 
     private void showLogin(Stage stage) {
 
-        Label title = new Label("ND AGANI AGROVET");
+        Label title = new Label("NDAGANI AGROVET");
 
         title.setStyle(
                 "-fx-font-size: 28px;" +
@@ -73,9 +77,11 @@ public class MainApp extends Application {
             String password = passwordField.getText();
 
             if (username.isEmpty() || password.isEmpty()) {
+
                 messageLabel.setText(
                         "Please enter username and password."
                 );
+
                 messageLabel.setStyle("-fx-text-fill: red;");
                 return;
             }
@@ -83,11 +89,15 @@ public class MainApp extends Application {
             User user = userDAO.login(username, password);
 
             if (user != null) {
+
                 showDashboard(stage, user);
+
             } else {
+
                 messageLabel.setText(
                         "Invalid username or password."
                 );
+
                 messageLabel.setStyle("-fx-text-fill: red;");
                 passwordField.clear();
             }
@@ -106,6 +116,7 @@ public class MainApp extends Application {
 
         loginLayout.setAlignment(Pos.CENTER);
         loginLayout.setPadding(new Insets(30));
+
         loginLayout.setStyle(
                 "-fx-background-color: #f4f8f4;"
         );
@@ -119,7 +130,9 @@ public class MainApp extends Application {
         stage.show();
     }
 
-    // ================= ROLE-BASED DASHBOARDS =================
+    // ==========================================
+    // ROLE-BASED DASHBOARDS
+    // ==========================================
 
     private void showDashboard(Stage stage, User user) {
 
@@ -129,7 +142,7 @@ public class MainApp extends Application {
             role = "UNKNOWN";
         }
 
-        String normalizedRole = role.toUpperCase();
+        String normalizedRole = role.trim().toUpperCase();
 
         Label welcome = new Label(
                 "Welcome, " + user.getUsername()
@@ -148,15 +161,19 @@ public class MainApp extends Application {
         Label dashboardTitle = new Label();
         Label moduleDescription = new Label();
 
+        // Cashier button
         Button posButton = new Button("OPEN POINT OF SALE");
 
-        posButton.setStyle(
-                "-fx-background-color: darkgreen;" +
-                        "-fx-text-fill: white;" +
-                        "-fx-font-size: 15px;" +
-                        "-fx-font-weight: bold;"
+        styleButton(posButton);
+
+        // Supervisor/Admin button
+        Button backOfficeButton = new Button(
+                "OPEN BACK OFFICE MANAGEMENT"
         );
 
+        styleButton(backOfficeButton);
+
+        // Role-specific dashboard configuration
         switch (normalizedRole) {
 
             case "CASHIER":
@@ -172,8 +189,12 @@ public class MainApp extends Application {
                                 "5. Receipt Generation"
                 );
 
-                // Open the POS screen
                 posButton.setOnAction(event -> {
+
+                    // Enforce cashier role
+                    if (!"CASHIER".equals(normalizedRole)) {
+                        return;
+                    }
 
                     PosScreen posScreen = new PosScreen(
                             stage,
@@ -198,11 +219,18 @@ public class MainApp extends Application {
                                 "4. Low Stock Monitoring"
                 );
 
+                backOfficeButton.setOnAction(event -> {
+
+                    openBackOffice(normalizedRole);
+                });
+
                 break;
 
             case "ADMIN":
 
-                dashboardTitle.setText("ADMINISTRATOR DASHBOARD");
+                dashboardTitle.setText(
+                        "ADMINISTRATOR DASHBOARD"
+                );
 
                 moduleDescription.setText(
                         "Available Modules:\n\n" +
@@ -212,6 +240,11 @@ public class MainApp extends Application {
                                 "4. Stock Management\n" +
                                 "5. System Administration"
                 );
+
+                backOfficeButton.setOnAction(event -> {
+
+                    openBackOffice(normalizedRole);
+                });
 
                 break;
 
@@ -249,15 +282,24 @@ public class MainApp extends Application {
                 moduleDescription
         );
 
-        // Only cashiers can see the POS button
-        if (normalizedRole.equals("CASHIER")) {
+        // Cashier sees POS button only
+        if ("CASHIER".equals(normalizedRole)) {
+
             dashboardLayout.getChildren().add(posButton);
+        }
+
+        // Supervisor and Admin see Back-Office button
+        if ("SUPERVISOR".equals(normalizedRole)
+                || "ADMIN".equals(normalizedRole)) {
+
+            dashboardLayout.getChildren().add(backOfficeButton);
         }
 
         dashboardLayout.getChildren().add(logoutButton);
 
         dashboardLayout.setAlignment(Pos.CENTER);
         dashboardLayout.setPadding(new Insets(30));
+
         dashboardLayout.setStyle(
                 "-fx-background-color: #f4f8f4;"
         );
@@ -278,9 +320,56 @@ public class MainApp extends Application {
         stage.show();
     }
 
-    // ================= MAIN METHOD =================
+    // ==========================================
+    // OPEN BACK-OFFICE
+    // ==========================================
+
+    private void openBackOffice(String role) {
+
+        String normalizedRole = role == null
+                ? "UNKNOWN"
+                : role.trim().toUpperCase();
+
+        // Only Supervisor and Admin can open Back-Office
+        if (!normalizedRole.equals("SUPERVISOR")
+                && !normalizedRole.equals("ADMIN")) {
+
+            return;
+        }
+
+        // Create Swing window on the Swing Event Dispatch Thread
+        SwingUtilities.invokeLater(() -> {
+
+            BackOfficeFrame backOfficeFrame =
+                    new BackOfficeFrame();
+
+            backOfficeFrame.setVisible(true);
+        });
+    }
+
+    // ==========================================
+    // BUTTON STYLING
+    // ==========================================
+
+    private void styleButton(Button button) {
+
+        button.setMinWidth(280);
+
+        button.setStyle(
+                "-fx-background-color: darkgreen;" +
+                        "-fx-text-fill: white;" +
+                        "-fx-font-size: 14px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-padding: 10px;"
+        );
+    }
+
+    // ==========================================
+    // MAIN METHOD
+    // ==========================================
 
     public static void main(String[] args) {
+
         launch(args);
     }
 }
