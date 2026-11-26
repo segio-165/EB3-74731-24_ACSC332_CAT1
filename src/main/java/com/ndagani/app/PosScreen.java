@@ -1,0 +1,437 @@
+
+package com.ndagani.app;
+
+import com.ndagani.dao.ProductDAO;
+import com.ndagani.model.Product;
+import com.ndagani.model.User;
+
+import javafx.beans.property.ReadOnlyDoubleWrapper;
+import javafx.beans.property.ReadOnlyIntegerWrapper;
+import javafx.beans.property.SimpleStringProperty;
+
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.stage.Stage;
+
+import java.util.List;
+
+public class PosScreen {
+
+    private final Stage stage;
+    private final User user;
+    private final Runnable onBack;
+
+    private final ProductDAO productDAO = new ProductDAO();
+
+    private final ObservableList<Product> products =
+            FXCollections.observableArrayList();
+
+    private final ObservableList<CartItem> cart =
+            FXCollections.observableArrayList();
+
+    private TableView<Product> productTable;
+    private TableView<CartItem> cartTable;
+
+    private Label totalLabel;
+
+    private TextField quantityField;
+
+    public PosScreen(Stage stage, User user, Runnable onBack) {
+        this.stage = stage;
+        this.user = user;
+        this.onBack = onBack;
+    }
+
+    public void show() {
+
+        Label heading = new Label("NDAGANI AGROVET - POINT OF SALE");
+
+        heading.setStyle(
+                "-fx-font-size: 23px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: darkgreen;"
+        );
+
+        Label cashierLabel = new Label(
+                "Cashier: " + user.getUsername()
+        );
+
+        // Product table
+        productTable = new TableView<>();
+
+        TableColumn<Product, Number> idColumn =
+                new TableColumn<>("ID");
+
+        idColumn.setCellValueFactory(
+                data -> new ReadOnlyIntegerWrapper(
+                        data.getValue().getProductId()
+                )
+        );
+
+        TableColumn<Product, String> nameColumn =
+                new TableColumn<>("Product");
+
+        nameColumn.setCellValueFactory(
+                data -> new SimpleStringProperty(
+                        data.getValue().getName()
+                )
+        );
+
+        TableColumn<Product, String> categoryColumn =
+                new TableColumn<>("Category");
+
+        categoryColumn.setCellValueFactory(
+                data -> new SimpleStringProperty(
+                        data.getValue().getCategory()
+                )
+        );
+
+        TableColumn<Product, Number> priceColumn =
+                new TableColumn<>("Price");
+
+        priceColumn.setCellValueFactory(
+                data -> new ReadOnlyDoubleWrapper(
+                        data.getValue().getUnitPrice()
+                )
+        );
+
+        TableColumn<Product, Number> stockColumn =
+                new TableColumn<>("Stock");
+
+        stockColumn.setCellValueFactory(
+                data -> new ReadOnlyIntegerWrapper(
+                        data.getValue().getStock()
+                )
+        );
+
+        productTable.getColumns().addAll(
+                idColumn,
+                nameColumn,
+                categoryColumn,
+                priceColumn,
+                stockColumn
+        );
+
+        productTable.setColumnResizePolicy(
+                TableView.CONSTRAINED_RESIZE_POLICY
+        );
+
+        // Quantity field
+        quantityField = new TextField("1");
+        quantityField.setPromptText("Quantity");
+        quantityField.setMaxWidth(100);
+
+        Button addButton = new Button("ADD TO CART");
+
+        addButton.setStyle(
+                "-fx-background-color: darkgreen;" +
+                        "-fx-text-fill: white;"
+        );
+
+        addButton.setOnAction(event -> addToCart());
+
+        HBox productControls = new HBox(
+                15,
+                new Label("Quantity:"),
+                quantityField,
+                addButton
+        );
+
+        productControls.setAlignment(Pos.CENTER_LEFT);
+
+        VBox productSection = new VBox(
+                10,
+                new Label("AVAILABLE PRODUCTS"),
+                productTable,
+                productControls
+        );
+
+        // Shopping cart table
+        cartTable = new TableView<>();
+
+        TableColumn<CartItem, String> cartName =
+                new TableColumn<>("Product");
+
+        cartName.setCellValueFactory(
+                data -> new SimpleStringProperty(
+                        data.getValue().getProduct().getName()
+                )
+        );
+
+        TableColumn<CartItem, Number> cartQuantity =
+                new TableColumn<>("Quantity");
+
+        cartQuantity.setCellValueFactory(
+                data -> new ReadOnlyIntegerWrapper(
+                        data.getValue().getQuantity()
+                )
+        );
+
+        TableColumn<CartItem, Number> cartPrice =
+                new TableColumn<>("Unit Price");
+
+        cartPrice.setCellValueFactory(
+                data -> new ReadOnlyDoubleWrapper(
+                        data.getValue().getProduct().getUnitPrice()
+                )
+        );
+
+        TableColumn<CartItem, Number> cartTotal =
+                new TableColumn<>("Subtotal");
+
+        cartTotal.setCellValueFactory(
+                data -> new ReadOnlyDoubleWrapper(
+                        data.getValue().getSubtotal()
+                )
+        );
+
+        cartTable.getColumns().addAll(
+                cartName,
+                cartQuantity,
+                cartPrice,
+                cartTotal
+        );
+
+        cartTable.setItems(cart);
+
+        cartTable.setColumnResizePolicy(
+                TableView.CONSTRAINED_RESIZE_POLICY
+        );
+
+        // Remove selected product
+        Button removeButton = new Button("REMOVE SELECTED");
+
+        removeButton.setOnAction(event -> {
+
+            CartItem selected =
+                    cartTable.getSelectionModel().getSelectedItem();
+
+            if (selected != null) {
+                cart.remove(selected);
+                updateTotal();
+            } else {
+                showAlert(
+                        "Select a cart item first."
+                );
+            }
+        });
+
+        // Clear cart
+        Button clearButton = new Button("CLEAR CART");
+
+        clearButton.setOnAction(event -> {
+            cart.clear();
+            updateTotal();
+        });
+
+        totalLabel = new Label("TOTAL: KSh 0.00");
+
+        totalLabel.setStyle(
+                "-fx-font-size: 21px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: darkgreen;"
+        );
+
+        HBox cartControls = new HBox(
+                10,
+                removeButton,
+                clearButton
+        );
+
+        cartControls.setAlignment(Pos.CENTER_LEFT);
+
+        VBox cartSection = new VBox(
+                12,
+                new Label("SHOPPING CART"),
+                cartTable,
+                cartControls,
+                totalLabel
+        );
+
+        // Back button
+        Button backButton = new Button("BACK TO DASHBOARD");
+
+        backButton.setOnAction(event -> onBack.run());
+
+        HBox topBar = new HBox(
+                20,
+                heading,
+                backButton
+        );
+
+        topBar.setAlignment(Pos.CENTER_LEFT);
+
+        VBox mainLayout = new VBox(
+                15,
+                topBar,
+                cashierLabel,
+                productSection,
+                cartSection
+        );
+
+        mainLayout.setPadding(new Insets(20));
+        mainLayout.setStyle(
+                "-fx-background-color: #f4f8f4;"
+        );
+
+        VBox.setVgrow(productTable, Priority.ALWAYS);
+        VBox.setVgrow(cartTable, Priority.ALWAYS);
+
+        Scene scene = new Scene(mainLayout, 1050, 750);
+
+        stage.setTitle("Ndagani Agrovet - Point of Sale");
+        stage.setScene(scene);
+        stage.setMaximized(true);
+        stage.show();
+
+        loadProducts();
+    }
+
+    // Load products from MySQL
+    private void loadProducts() {
+
+        try {
+
+            List<Product> productList =
+                    productDAO.getAllProducts();
+
+            products.setAll(productList);
+
+            productTable.setItems(products);
+
+        } catch (Exception e) {
+
+            showAlert(
+                    "Could not load products: " + e.getMessage()
+            );
+        }
+    }
+
+    // Add product to shopping cart
+    private void addToCart() {
+
+        Product selected =
+                productTable.getSelectionModel().getSelectedItem();
+
+        if (selected == null) {
+            showAlert("Please select a product.");
+            return;
+        }
+
+        try {
+
+            int quantity = Integer.parseInt(
+                    quantityField.getText().trim()
+            );
+
+            if (quantity <= 0) {
+                showAlert("Quantity must be greater than zero.");
+                return;
+            }
+
+            if (quantity > selected.getStock()) {
+                showAlert("Insufficient stock available.");
+                return;
+            }
+
+            CartItem existing = null;
+
+            for (CartItem item : cart) {
+
+                if (item.getProduct().getProductId()
+                        == selected.getProductId()) {
+
+                    existing = item;
+                    break;
+                }
+            }
+
+            if (existing != null) {
+
+                int newQuantity =
+                        existing.getQuantity() + quantity;
+
+                if (newQuantity > selected.getStock()) {
+                    showAlert("Insufficient stock for this quantity.");
+                    return;
+                }
+
+                existing.setQuantity(newQuantity);
+
+            } else {
+
+                cart.add(new CartItem(selected, quantity));
+            }
+
+            cartTable.refresh();
+            updateTotal();
+
+            quantityField.setText("1");
+
+        } catch (NumberFormatException e) {
+
+            showAlert("Please enter a valid whole number.");
+        }
+    }
+
+    // Calculate shopping cart total
+    private void updateTotal() {
+
+        double total = 0;
+
+        for (CartItem item : cart) {
+            total += item.getSubtotal();
+        }
+
+        totalLabel.setText(
+                String.format("TOTAL: KSh %.2f", total)
+        );
+    }
+
+    // Display messages
+    private void showAlert(String message) {
+
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+
+        alert.setTitle("Nd agani Agrovet POS");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+
+        alert.showAndWait();
+    }
+
+    // Cart item model
+    public static class CartItem {
+
+        private final Product product;
+        private int quantity;
+
+        public CartItem(Product product, int quantity) {
+            this.product = product;
+            this.quantity = quantity;
+        }
+
+        public Product getProduct() {
+            return product;
+        }
+
+        public int getQuantity() {
+            return quantity;
+        }
+
+        public void setQuantity(int quantity) {
+            this.quantity = quantity;
+        }
+
+        public double getSubtotal() {
+            return product.getUnitPrice() * quantity;
+        }
+    }
+}
