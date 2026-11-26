@@ -1,125 +1,89 @@
 
 package com.ndagani.app;
 
-import com.ndagani.dao.UserDAO;
+import com.ndagani.controller.LoginController;
+import com.ndagani.controller.PosController;
 import com.ndagani.model.User;
 
 import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.PasswordField;
-import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
-public class MainApp extends Application {
+import java.io.IOException;
 
-    private final UserDAO userDAO = new UserDAO();
+import javax.swing.SwingUtilities;
+
+public class MainApp extends Application {
 
     @Override
     public void start(Stage primaryStage) {
         showLogin(primaryStage);
     }
 
-    // ================= LOGIN SCREEN =================
+    // ==========================================
+    // LOGIN SCREEN
+    // ==========================================
 
     private void showLogin(Stage stage) {
 
-        Label title = new Label("ND AGANI AGROVET");
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/login.fxml"));
+            Parent root = loader.load();
 
-        title.setStyle(
-                "-fx-font-size: 28px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: darkgreen;"
-        );
+            LoginController controller = loader.getController();
+            controller.setOnLoginSuccess(user -> showDashboard(stage, user));
 
-        Label subtitle = new Label(
-                "Point of Sale Management System"
-        );
+            Scene scene = new Scene(root, 920, 560);
+            scene.getStylesheets().add(getClass().getResource("/login.css").toExternalForm());
 
-        Label loginHeading = new Label("USER LOGIN");
+            stage.setTitle("Ndagani Agrovet - Login");
+            stage.setScene(scene);
+            stage.setResizable(false);
+            stage.setMaximized(false);
+            stage.show();
 
-        loginHeading.setStyle(
-                "-fx-font-size: 20px;" +
-                        "-fx-font-weight: bold;"
-        );
-
-        TextField usernameField = new TextField();
-        usernameField.setPromptText("Enter username");
-        usernameField.setMaxWidth(280);
-
-        PasswordField passwordField = new PasswordField();
-        passwordField.setPromptText("Enter password");
-        passwordField.setMaxWidth(280);
-
-        Button loginButton = new Button("LOGIN");
-        loginButton.setMaxWidth(280);
-
-        loginButton.setStyle(
-                "-fx-background-color: darkgreen;" +
-                        "-fx-text-fill: white;" +
-                        "-fx-font-size: 15px;" +
-                        "-fx-font-weight: bold;"
-        );
-
-        Label messageLabel = new Label();
-
-        loginButton.setOnAction(event -> {
-
-            String username = usernameField.getText().trim();
-            String password = passwordField.getText();
-
-            if (username.isEmpty() || password.isEmpty()) {
-                messageLabel.setText(
-                        "Please enter username and password."
-                );
-                messageLabel.setStyle("-fx-text-fill: red;");
-                return;
-            }
-
-            User user = userDAO.login(username, password);
-
-            if (user != null) {
-                showDashboard(stage, user);
-            } else {
-                messageLabel.setText(
-                        "Invalid username or password."
-                );
-                messageLabel.setStyle("-fx-text-fill: red;");
-                passwordField.clear();
-            }
-        });
-
-        VBox loginLayout = new VBox(
-                15,
-                title,
-                subtitle,
-                loginHeading,
-                usernameField,
-                passwordField,
-                loginButton,
-                messageLabel
-        );
-
-        loginLayout.setAlignment(Pos.CENTER);
-        loginLayout.setPadding(new Insets(30));
-        loginLayout.setStyle(
-                "-fx-background-color: #f4f8f4;"
-        );
-
-        Scene scene = new Scene(loginLayout, 650, 500);
-
-        stage.setTitle("Nd agani Agrovet - Login");
-        stage.setScene(scene);
-        stage.setResizable(false);
-        stage.setMaximized(false);
-        stage.show();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
-    // ================= ROLE-BASED DASHBOARDS =================
+    private void showPos(Stage stage, User user, Runnable onBack) {
+
+        try {
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/sales.fxml")
+            );
+            Parent root = loader.load();
+
+            PosController controller = loader.getController();
+            controller.setUser(user);
+            controller.setOnBack(onBack);
+
+            Scene scene = new Scene(root, 1100, 720);
+            scene.getStylesheets().add(
+                    getClass().getResource("/pos.css").toExternalForm()
+            );
+
+            stage.setTitle("Ndagani Agrovet - Point of Sale");
+            stage.setScene(scene);
+            stage.setMaximized(true);
+            stage.show();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    // ==========================================
+    // ROLE-BASED DASHBOARDS
+    // ==========================================
 
     private void showDashboard(Stage stage, User user) {
 
@@ -129,7 +93,7 @@ public class MainApp extends Application {
             role = "UNKNOWN";
         }
 
-        String normalizedRole = role.toUpperCase();
+        String normalizedRole = role.trim().toUpperCase();
 
         Label welcome = new Label(
                 "Welcome, " + user.getUsername()
@@ -148,15 +112,19 @@ public class MainApp extends Application {
         Label dashboardTitle = new Label();
         Label moduleDescription = new Label();
 
+        // Cashier button
         Button posButton = new Button("OPEN POINT OF SALE");
 
-        posButton.setStyle(
-                "-fx-background-color: darkgreen;" +
-                        "-fx-text-fill: white;" +
-                        "-fx-font-size: 15px;" +
-                        "-fx-font-weight: bold;"
+        styleButton(posButton);
+
+        // Supervisor/Admin button
+        Button backOfficeButton = new Button(
+                "OPEN BACK OFFICE MANAGEMENT"
         );
 
+        styleButton(backOfficeButton);
+
+        // Role-specific dashboard configuration
         switch (normalizedRole) {
 
             case "CASHIER":
@@ -172,16 +140,18 @@ public class MainApp extends Application {
                                 "5. Receipt Generation"
                 );
 
-                // Open the POS screen
                 posButton.setOnAction(event -> {
 
-                    PosScreen posScreen = new PosScreen(
+                    // Enforce cashier role
+                    if (!"CASHIER".equals(normalizedRole)) {
+                        return;
+                    }
+
+                    showPos(
                             stage,
                             user,
                             () -> showDashboard(stage, user)
                     );
-
-                    posScreen.show();
                 });
 
                 break;
@@ -198,11 +168,18 @@ public class MainApp extends Application {
                                 "4. Low Stock Monitoring"
                 );
 
+                backOfficeButton.setOnAction(event -> {
+
+                    openBackOffice(normalizedRole);
+                });
+
                 break;
 
             case "ADMIN":
 
-                dashboardTitle.setText("ADMINISTRATOR DASHBOARD");
+                dashboardTitle.setText(
+                        "ADMINISTRATOR DASHBOARD"
+                );
 
                 moduleDescription.setText(
                         "Available Modules:\n\n" +
@@ -212,6 +189,11 @@ public class MainApp extends Application {
                                 "4. Stock Management\n" +
                                 "5. System Administration"
                 );
+
+                backOfficeButton.setOnAction(event -> {
+
+                    openBackOffice(normalizedRole);
+                });
 
                 break;
 
@@ -249,15 +231,24 @@ public class MainApp extends Application {
                 moduleDescription
         );
 
-        // Only cashiers can see the POS button
-        if (normalizedRole.equals("CASHIER")) {
+        // Cashier sees POS button only
+        if ("CASHIER".equals(normalizedRole)) {
+
             dashboardLayout.getChildren().add(posButton);
+        }
+
+        // Supervisor and Admin see Back-Office button
+        if ("SUPERVISOR".equals(normalizedRole)
+                || "ADMIN".equals(normalizedRole)) {
+
+            dashboardLayout.getChildren().add(backOfficeButton);
         }
 
         dashboardLayout.getChildren().add(logoutButton);
 
         dashboardLayout.setAlignment(Pos.CENTER);
         dashboardLayout.setPadding(new Insets(30));
+
         dashboardLayout.setStyle(
                 "-fx-background-color: #f4f8f4;"
         );
@@ -278,9 +269,56 @@ public class MainApp extends Application {
         stage.show();
     }
 
-    // ================= MAIN METHOD =================
+    // ==========================================
+    // OPEN BACK-OFFICE
+    // ==========================================
+
+    private void openBackOffice(String role) {
+
+        String normalizedRole = role == null
+                ? "UNKNOWN"
+                : role.trim().toUpperCase();
+
+        // Only Supervisor and Admin can open Back-Office
+        if (!normalizedRole.equals("SUPERVISOR")
+                && !normalizedRole.equals("ADMIN")) {
+
+            return;
+        }
+
+        // Create Swing window on the Swing Event Dispatch Thread
+        SwingUtilities.invokeLater(() -> {
+
+            BackOfficeFrame backOfficeFrame =
+                    new BackOfficeFrame();
+
+            backOfficeFrame.setVisible(true);
+        });
+    }
+
+    // ==========================================
+    // BUTTON STYLING
+    // ==========================================
+
+    private void styleButton(Button button) {
+
+        button.setMinWidth(280);
+
+        button.setStyle(
+                "-fx-background-color: darkgreen;" +
+                        "-fx-text-fill: white;" +
+                        "-fx-font-size: 14px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-padding: 10px;"
+        );
+    }
+
+    // ==========================================
+    // MAIN METHOD
+    // ==========================================
 
     public static void main(String[] args) {
+
         launch(args);
     }
 }

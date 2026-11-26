@@ -42,6 +42,45 @@ public class ProductDAO {
         return products;
     }
 
+    // Search products by name or category
+    public List<Product> searchProducts(String query) {
+
+        List<Product> products = new ArrayList<>();
+
+        String sql = "SELECT * FROM products " +
+                "WHERE name LIKE ? OR category LIKE ? " +
+                "ORDER BY name";
+
+        String like = "%" + (query == null ? "" : query.trim()) + "%";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, like);
+            ps.setString(2, like);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                while (rs.next()) {
+
+                    products.add(new Product(
+                            rs.getInt("product_id"),
+                            rs.getString("name"),
+                            rs.getString("category"),
+                            rs.getDouble("unit_price"),
+                            rs.getInt("stock"),
+                            rs.getInt("reorder_level")
+                    ));
+                }
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return products;
+    }
+
     // Search for a product by ID
     public Product getProductById(int productId) {
 
