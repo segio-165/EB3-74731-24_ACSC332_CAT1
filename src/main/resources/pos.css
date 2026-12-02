@@ -1,0 +1,98 @@
+.pos-root {
+    -fx-background-color: #f4f8f4;
+}
+
+.pos-topbar {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-padding: 12 16;
+}
+
+.pos-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: darkgreen;
+}
+
+.pos-cashier {
+    -fx-font-size: 14px;
+    -fx-text-fill: #334155;
+}
+
+.pos-back {
+    -fx-background-color: #64748b;
+    -fx-text-fill: white;
+    -fx-background-radius: 8;
+}
+
+.pos-searchbar {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-padding: 10 14;
+}
+
+.pos-label {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #475569;
+}
+
+.pos-search {
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 8;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8;
+}
+
+.pos-section {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-padding: 12;
+}
+
+.pos-section-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0f172a;
+}
+
+.pos-table {
+    -fx-background-color: white;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 10;
+}
+
+.pos-controls {
+    -fx-padding: 4 0 0 0;
+}
+
+.pos-quantity {
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 8;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8;
+}
+
+.pos-primary {
+    -fx-background-color: darkgreen;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+}
+
+.pos-secondary {
+    -fx-background-color: #e2e8f0;
+    -fx-text-fill: #0f172a;
+    -fx-background-radius: 8;
+}
+
+.pos-total {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: darkgreen;
+}
+
+.pos-message {
+    -fx-font-size: 13px;
+    -fx-text-fill: #64748b;
+}

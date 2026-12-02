@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.ndagani.controller.PosController"
+      fx:id="posRoot"
+      styleClass="pos-root"
+      spacing="12">
+
+    <HBox styleClass="pos-topbar" alignment="CENTER_LEFT" spacing="16">
+        <Label text="NDAGANI AGROVET - POINT OF SALE" styleClass="pos-title"/>
+        <Label fx:id="cashierLabel" styleClass="pos-cashier"/>
+        <Button fx:id="backButton" text="BACK TO DASHBOARD" styleClass="pos-back"/>
+    </HBox>
+
+    <HBox styleClass="pos-searchbar" alignment="CENTER_LEFT" spacing="10">
+        <Label text="Search products:" styleClass="pos-label"/>
+        <TextField fx:id="searchField"
+                   styleClass="pos-search"
+                   promptText="Search by name or category"/>
+    </HBox>
+
+    <VBox fx:id="productSection" styleClass="pos-section" spacing="8">
+        <Label text="AVAILABLE PRODUCTS" styleClass="pos-section-title"/>
+        <TableView fx:id="productTable" styleClass="pos-table"/>
+        <HBox styleClass="pos-controls" alignment="CENTER_LEFT" spacing="10">
+            <Label text="Quantity:" styleClass="pos-label"/>
+            <TextField fx:id="quantityField" styleClass="pos-quantity" text="1"/>
+            <Button fx:id="addToCartButton" text="ADD TO CART" styleClass="pos-primary"/>
+        </HBox>
+    </VBox>
+
+    <VBox fx:id="cartSection" styleClass="pos-section" spacing="8">
+        <Label text="SHOPPING CART" styleClass="pos-section-title"/>
+        <TableView fx:id="cartTable" styleClass="pos-table"/>
+        <HBox styleClass="pos-controls" alignment="CENTER_LEFT" spacing="10">
+            <Button fx:id="removeButton" text="REMOVE SELECTED" styleClass="pos-secondary"/>
+            <Button fx:id="clearButton" text="CLEAR CART" styleClass="pos-secondary"/>
+            <Button fx:id="checkoutButton" text="CHECKOUT" styleClass="pos-primary"/>
+            <Label fx:id="totalLabel" styleClass="pos-total"/>
+        </HBox>
+        <Label fx:id="messageLabel" styleClass="pos-message"/>
+    </VBox>
+</VBox>
