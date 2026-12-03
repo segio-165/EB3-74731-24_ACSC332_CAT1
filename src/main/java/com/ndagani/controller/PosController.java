@@ -1,15 +1,18 @@
 package com.ndagani.controller;
-
 import com.ndagani.model.Product;
+import com.ndagani.model.Sale;
 import com.ndagani.model.User;
 import com.ndagani.payment.CashPayment;
 import com.ndagani.payment.MpesaPayment;
+import com.ndagani.payment.Payment;
+import com.ndagani.payment.Receipt;
 import com.ndagani.viewmodel.PosViewModel;
 import com.ndagani.viewmodel.PosViewModel.CartItem;
 import javafx.beans.property.ReadOnlyDoubleWrapper;
 import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.ListChangeListener;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.scene.layout.Priority;
@@ -17,12 +20,17 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.util.converter.IntegerStringConverter;
+
+import java.util.List;
 
 public class PosController {
 
@@ -71,8 +79,15 @@ public class PosController {
     @FXML
     private Label messageLabel;
 
+    @FXML
+    private ProgressIndicator searchProgress;
+
+    @FXML
+    private ProgressIndicator checkoutProgress;
+
     private final PosViewModel viewModel = new PosViewModel();
     private Runnable onBack;
+    private int productSearchGeneration;
 
     @FXML
     public void initialize() {
@@ -87,6 +102,17 @@ public class PosController {
         quantityField.setMaxWidth(90);
         searchField.setMaxWidth(340);
 
+        TextFormatter<Integer> quantityFormatter =
+                new TextFormatter<>(
+                        new IntegerStringConverter(),
+                        1,
+                        change -> change.getControlNewText()
+                                .matches("\\d*")
+                                ? change
+                                : null
+                );
+        quantityField.setTextFormatter(quantityFormatter);
+
         setupProductColumns();
         setupCartColumns();
 
@@ -96,17 +122,30 @@ public class PosController {
         cartTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
 
         viewModel.cart().addListener(
-                (ListChangeListener<CartItem>) change -> cartTable.refresh()
+                (ListChangeListener<CartItem>) change -> {
+                    cartTable.refresh();
+                    validateQuantityField();
+                }
         );
 
-        searchField.textProperty()
-                .bindBidirectional(viewModel.searchTextProperty());
         totalLabel.textProperty()
                 .bind(viewModel.totalTextProperty());
         messageLabel.textProperty()
                 .bind(viewModel.messageProperty());
         checkoutButton.disableProperty()
-                .bind(viewModel.busyProperty());
+                .bind(viewModel.cartEmptyProperty()
+                        .or(viewModel.busyProperty()));
+
+        quantityField.textProperty()
+                .addListener((observable, oldValue, newValue) ->
+                        validateQuantityField());
+        productTable.getSelectionModel()
+                .selectedItemProperty()
+                .addListener((observable, oldValue, newValue) ->
+                        validateQuantityField());
+        searchField.textProperty()
+                .addListener((observable, oldValue, newValue) ->
+                        runProductSearch());
 
         addToCartButton.setOnAction(event -> handleAddToCart());
         removeButton.setOnAction(event -> handleRemove());
@@ -117,7 +156,9 @@ public class PosController {
                 onBack.run();
             }
         });
-        searchField.setOnAction(event -> viewModel.refreshProducts());
+        searchField.setOnAction(event -> runProductSearch());
+
+        validateQuantityField();
     }
 
     public void setUser(User user) {
@@ -125,6 +166,7 @@ public class PosController {
                 "Cashier: " + (user == null ? "" : user.getUsername())
         );
         viewModel.setCashier(user);
+        runProductSearch();
     }
 
     public void setOnBack(Runnable onBack) {
@@ -233,6 +275,11 @@ public class PosController {
             return;
         }
 
+        if (!validateQuantityField()) {
+            viewModel.setMessage("Enter a valid quantity.");
+            return;
+        }
+
         int quantity;
 
         try {
@@ -244,6 +291,7 @@ public class PosController {
 
         viewModel.addToCart(selected, quantity);
         cartTable.refresh();
+        validateQuantityField();
 
         if (viewModel.messageProperty().get().isEmpty()) {
             quantityField.setText("1");
@@ -299,9 +347,7 @@ public class PosController {
             return;
         }
 
-        String paymentMethod;
-        String referenceCode;
-        String changeText = "";
+        Payment payment;
 
         if (selected == cashButton) {
 
@@ -329,19 +375,7 @@ public class PosController {
                 return;
             }
 
-            CashPayment cash = new CashPayment(amount);
-
-            if (!cash.validatePayment(total)) {
-                viewModel.setMessage("Insufficient cash payment.");
-                return;
-            }
-
-            double change = cash.calculateChange(total);
-
-            paymentMethod = "CASH";
-            referenceCode = null;
-            changeText = "Change: KSh "
-                    + String.format("%.2f", change);
+            payment = new CashPayment(amount);
 
         } else {
 
@@ -361,33 +395,191 @@ public class PosController {
                 return;
             }
 
-            MpesaPayment mpesa = new MpesaPayment(code);
+            payment = new MpesaPayment(code);
+        }
 
-            if (!mpesa.validatePayment(total)) {
-                viewModel.setMessage("Invalid M-Pesa transaction code.");
-                return;
+        Receipt receipt;
+
+        try {
+            receipt = payment.process(total);
+        } catch (IllegalArgumentException e) {
+            viewModel.setMessage(e.getMessage());
+            return;
+        }
+
+        startCheckoutTask(receipt);
+    }
+
+    private void runProductSearch() {
+
+        int generation = ++productSearchGeneration;
+        String query = searchField.getText();
+
+        Task<List<Product>> task =
+                viewModel.createProductSearchTask(query);
+        searchProgress.setVisible(true);
+
+        task.setOnSucceeded(event -> {
+            if (generation == productSearchGeneration) {
+                viewModel.setProducts(task.getValue());
+                searchProgress.setVisible(false);
             }
+        });
 
-            paymentMethod = "MPESA";
-            referenceCode = mpesa.getReferenceCode();
-        }
+        task.setOnFailed(event -> {
+            if (generation == productSearchGeneration) {
+                searchProgress.setVisible(false);
+                showErrorAlert(
+                        "Product Search Failed",
+                        task.getException()
+                );
+            }
+        });
 
-        String receipt = viewModel.checkout(paymentMethod, referenceCode);
+        task.setOnCancelled(event -> {
+            if (generation == productSearchGeneration) {
+                searchProgress.setVisible(false);
+            }
+        });
 
-        if (receipt != null) {
+        startTask(task);
+    }
 
-            Alert success = new Alert(Alert.AlertType.INFORMATION);
-            success.setTitle("Sale Completed");
-            success.setHeaderText(
-                    "Payment recorded successfully."
-                            + (changeText.isEmpty()
-                                    ? ""
-                                    : " " + changeText)
+    private void startCheckoutTask(Receipt receipt) {
+
+        viewModel.busyProperty().set(true);
+        checkoutProgress.setVisible(true);
+
+        Task<Sale> task;
+
+        try {
+            task = viewModel.createCheckoutTask(
+                    receipt.getPaymentType(),
+                    receipt.getReferenceCode()
             );
-            success.setContentText(receipt);
-            success.showAndWait();
-
-            cartTable.refresh();
+        } catch (RuntimeException e) {
+            finishCheckoutTask();
+            showErrorAlert("Checkout Failed", e);
+            return;
         }
+
+        task.setOnSucceeded(event -> {
+            Sale sale = task.getValue();
+            String saleReceipt = viewModel.buildReceipt(sale);
+            viewModel.completeCheckout();
+            finishCheckoutTask();
+            showCheckoutSuccess(saleReceipt, receipt);
+            runProductSearch();
+        });
+
+        task.setOnFailed(event -> {
+            finishCheckoutTask();
+            showErrorAlert(
+                    "Checkout Failed",
+                    task.getException()
+            );
+        });
+
+        task.setOnCancelled(event -> finishCheckoutTask());
+
+        startTask(task);
+    }
+
+    private void startTask(Task<?> task) {
+        Thread thread = new Thread(task);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void finishCheckoutTask() {
+        checkoutProgress.setVisible(false);
+        viewModel.busyProperty().set(false);
+        cartTable.refresh();
+    }
+
+    private void showCheckoutSuccess(String saleReceipt, Receipt paymentReceipt) {
+
+        Alert success = new Alert(Alert.AlertType.INFORMATION);
+        success.setTitle("Sale Completed");
+        success.setHeaderText("Payment recorded successfully.");
+        success.setContentText(
+                saleReceipt + "\n\n" + paymentReceipt.getReceiptText()
+        );
+        success.showAndWait();
+    }
+
+    private void showErrorAlert(String title, Throwable error) {
+
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle(title);
+        alert.setHeaderText("The operation could not be completed.");
+        alert.setContentText(getErrorMessage(error));
+        alert.showAndWait();
+    }
+
+    private String getErrorMessage(Throwable error) {
+
+        if (error == null) {
+            return "Unknown error.";
+        }
+
+        String message = error.getMessage();
+
+        if (message == null || message.isBlank()) {
+            Throwable cause = error.getCause();
+            message = cause == null ? null : cause.getMessage();
+        }
+
+        if (message == null || message.isBlank()) {
+            message = error.getClass().getSimpleName();
+        }
+
+        return message;
+    }
+
+    private boolean validateQuantityField() {
+
+        boolean valid = isQuantityValid();
+
+        quantityField.getStyleClass().remove("quantity-invalid");
+
+        if (!valid) {
+            quantityField.getStyleClass().add("quantity-invalid");
+        }
+
+        return valid;
+    }
+
+    private boolean isQuantityValid() {
+
+        String text = quantityField.getText().trim();
+
+        if (text.isEmpty() || !text.matches("\\d+")) {
+            return false;
+        }
+
+        int quantity;
+
+        try {
+            quantity = Integer.parseInt(text);
+        } catch (NumberFormatException e) {
+            return false;
+        }
+
+        if (quantity <= 0) {
+            return false;
+        }
+
+        Product selected =
+                productTable.getSelectionModel().getSelectedItem();
+
+        if (selected == null) {
+            return true;
+        }
+
+        int maxQuantity = selected.getStock()
+                - viewModel.getCartQuantity(selected.getProductId());
+
+        return quantity <= maxQuantity;
     }
 }

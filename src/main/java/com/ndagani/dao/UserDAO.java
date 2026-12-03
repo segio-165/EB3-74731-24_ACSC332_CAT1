@@ -3,18 +3,19 @@ package com.ndagani.dao;
 
 import com.ndagani.config.DBConnection;
 import com.ndagani.model.User;
+import com.ndagani.security.PasswordHasher;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.security.GeneralSecurityException;
-import java.security.MessageDigest;
-import javax.crypto.spec.PBEKeySpec;
-import java.util.Base64;
-import javax.crypto.SecretKeyFactory;
+import java.util.List;
+import java.util.Locale;
 
 public class UserDAO {
+
+    private static final List<String> VALID_ROLES =
+            List.of("CASHIER", "SUPERVISOR", "ADMIN");
 
     // Find a user using their username
     public User getUserByUsername(String username) {
@@ -39,7 +40,9 @@ public class UserDAO {
             }
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new RuntimeException(
+                    "Database error while loading user.", e
+            );
         }
 
         return null;
@@ -47,62 +50,113 @@ public class UserDAO {
 
     // Verify a password stored using PBKDF2
     public boolean verifyPassword(String password, String storedHash) {
-
-        try {
-            String[] parts = storedHash.split("\\$");
-
-            if (parts.length != 4 || !parts[0].equals("pbkdf2")) {
-                return false;
-            }
-
-            int iterations = Integer.parseInt(parts[1]);
-
-            if (iterations <= 0 || iterations > 1000000) {
-                return false;
-            }
-
-            byte[] salt = Base64.getDecoder().decode(parts[2]);
-            byte[] expectedHash = Base64.getDecoder().decode(parts[3]);
-
-            char[] passwordChars = password.toCharArray();
-            PBEKeySpec spec = new PBEKeySpec(
-                    passwordChars, salt, iterations,
-                    expectedHash.length * 8
-            );
-
-            try {
-                SecretKeyFactory factory =
-                        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
-
-                byte[] actualHash =
-                        factory.generateSecret(spec).getEncoded();
-
-                return MessageDigest.isEqual(expectedHash, actualHash);
-
-            } finally {
-                spec.clearPassword();
-                java.util.Arrays.fill(passwordChars, '\0');
-            }
-
-        } catch (GeneralSecurityException |
-                 IllegalArgumentException e) {
-            return false;
-        }
+        return PasswordHasher.verifyPassword(password, storedHash);
     }
 
     // Authenticate a user
     public User login(String username, String password) {
 
-        User user = getUserByUsername(username);
+        if (username == null || username.isBlank()
+                || password == null || password.isBlank()) {
+            return null;
+        }
+
+        User user = getUserByUsername(username.trim());
 
         if (user == null) {
             return null;
         }
 
-        if (verifyPassword(password, user.getPasswordHash())) {
+        if (PasswordHasher.verifyPassword(password, user.getPasswordHash())) {
+            user.setPasswordHash(null);
             return user;
         }
 
         return null;
+    }
+
+    // Create a user with a salted PBKDF2 password hash
+    public boolean createUser(String username, String password, String role) {
+
+        if (username == null || username.isBlank()
+                || password == null || password.isEmpty()
+                || role == null) {
+            return false;
+        }
+
+        String normalizedRole = role.trim().toUpperCase(Locale.ROOT);
+
+        if (!VALID_ROLES.contains(normalizedRole)) {
+            return false;
+        }
+
+        String passwordHash = PasswordHasher.hashPassword(password);
+
+        String sql = """
+                INSERT INTO users (username, password_hash, role)
+                VALUES (?, ?, ?)
+                """;
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, username.trim());
+            ps.setString(2, passwordHash);
+            ps.setString(3, normalizedRole);
+
+            return ps.executeUpdate() == 1;
+
+        } catch (SQLException e) {
+            throw new RuntimeException(
+                    "Database error while creating user.", e
+            );
+        }
+    }
+
+    // Update a user's password using a salted PBKDF2 hash
+    public boolean updatePassword(int userId, String newPassword) {
+
+        if (userId <= 0
+                || newPassword == null || newPassword.isEmpty()) {
+            return false;
+        }
+
+        String passwordHash = PasswordHasher.hashPassword(newPassword);
+
+        String sql = """
+                UPDATE users
+                SET password_hash = ?
+                WHERE user_id = ?
+                """;
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, passwordHash);
+            ps.setInt(2, userId);
+
+            return ps.executeUpdate() == 1;
+
+        } catch (SQLException e) {
+            throw new RuntimeException(
+                    "Database error while updating password.", e
+            );
+        }
+    }
+
+    // Change a user's password after verifying the current password
+    public boolean changePassword(
+            String username,
+            String currentPassword,
+            String newPassword
+    ) {
+
+        User user = login(username, currentPassword);
+
+        if (user == null) {
+            return false;
+        }
+
+        return updatePassword(user.getUserId(), newPassword);
     }
 }

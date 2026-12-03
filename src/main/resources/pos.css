@@ -70,29 +70,36 @@
     -fx-background-color: #f8fafc;
     -fx-background-radius: 8;
     -fx-border-color: #cbd5e1;
+    -fx-border-width: 1;
     -fx-border-radius: 8;
+}
+
+.pos-quantity.quantity-invalid {
+    -fx-background-color: #fef2f2;
+    -fx-border-color: #cd1515;
+    -fx-border-width: 2;
 }
 
 .pos-primary {
     -fx-background-color: darkgreen;
-    -fx-text-fill: white;
+    -fx-text-fill: #ffffff;
     -fx-font-weight: bold;
     -fx-background-radius: 8;
 }
 
 .pos-secondary {
     -fx-background-color: #e2e8f0;
-    -fx-text-fill: #0f172a;
+    -fx-text-fill: #798ab5;
     -fx-background-radius: 8;
 }
 
 .pos-total {
     -fx-font-size: 20px;
     -fx-font-weight: bold;
-    -fx-text-fill: darkgreen;
+    -fx-text-fill: #13dc13;
 }
 
 .pos-message {
     -fx-font-size: 13px;
-    -fx-text-fill: #64748b;
+    -fx-text-fill: #14cf72;
 }

@@ -4,6 +4,7 @@ package com.ndagani.dao;
 import com.ndagani.config.DBConnection;
 import com.ndagani.model.Product;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -49,6 +50,30 @@ public class SalesDAO {
         }
 
         return records;
+    }
+
+    // Retrieve total sales count and revenue across all sales
+    public Object[] getSalesSummary() throws Exception {
+
+        String sql = """
+                SELECT COUNT(*) AS sale_count,
+                       COALESCE(SUM(total), 0) AS total_revenue
+                FROM sales
+                """;
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next()) {
+                return new Object[]{
+                        rs.getInt("sale_count"),
+                        rs.getBigDecimal("total_revenue")
+                };
+            }
+        }
+
+        return new Object[]{0, BigDecimal.ZERO};
     }
 
     // Retrieve products that have reached their reorder level

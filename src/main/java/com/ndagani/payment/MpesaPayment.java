@@ -1,21 +1,43 @@
 
 package com.ndagani.payment;
 
-public class MpesaPayment implements PaymentMethod {
+import java.time.LocalDateTime;
+import java.util.Locale;
+
+public class MpesaPayment extends Payment {
+
+    private static final String CODE_PATTERN = "[A-Z0-9]{10}";
 
     private final String transactionCode;
 
     public MpesaPayment(String transactionCode) {
         this.transactionCode = transactionCode == null
                 ? ""
-                : transactionCode.trim().toUpperCase();
+                : transactionCode.trim().toUpperCase(Locale.ROOT);
     }
 
     @Override
-    public boolean validatePayment(double total) {
+    public Receipt process(double amount) {
 
-        return total > 0
-                && transactionCode.matches("[A-Z0-9]{1,10}");
+        if (amount <= 0) {
+            throw new IllegalArgumentException(
+                    "Amount must be greater than zero."
+            );
+        }
+
+        if (!transactionCode.matches(CODE_PATTERN)) {
+            throw new IllegalArgumentException(
+                    "Invalid M-Pesa transaction code."
+            );
+        }
+
+        return new Receipt(
+                "MPESA",
+                amount,
+                null,
+                transactionCode,
+                LocalDateTime.now()
+        );
     }
 
     @Override

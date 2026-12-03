@@ -1,7 +1,9 @@
 
 package com.ndagani.payment;
 
-public class CashPayment implements PaymentMethod {
+import java.time.LocalDateTime;
+
+public class CashPayment extends Payment {
 
     private final double amountTendered;
 
@@ -10,9 +12,31 @@ public class CashPayment implements PaymentMethod {
     }
 
     @Override
-    public boolean validatePayment(double total) {
+    public Receipt process(double amount) {
 
-        return total > 0 && amountTendered >= total;
+        if (amount <= 0) {
+            throw new IllegalArgumentException(
+                    "Amount must be greater than zero."
+            );
+        }
+
+        if (amountTendered < amount) {
+            throw new IllegalArgumentException(
+                    "Insufficient cash payment."
+            );
+        }
+
+        double change = Math.round(
+                (amountTendered - amount) * 100.0
+        ) / 100.0;
+
+        return new Receipt(
+                "CASH",
+                amount,
+                change,
+                null,
+                LocalDateTime.now()
+        );
     }
 
     @Override
@@ -23,17 +47,6 @@ public class CashPayment implements PaymentMethod {
     @Override
     public String getReferenceCode() {
         return null;
-    }
-
-    public double calculateChange(double total) {
-
-        if (!validatePayment(total)) {
-            throw new IllegalArgumentException(
-                    "Insufficient cash payment."
-            );
-        }
-
-        return amountTendered - total;
     }
 
     public double getAmountTendered() {

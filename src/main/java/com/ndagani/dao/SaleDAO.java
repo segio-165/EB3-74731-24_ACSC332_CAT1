@@ -59,7 +59,7 @@ public class SaleDAO {
 
                     if (item.getQuantity() <= 0 ||
                             item.getLineTotal() < 0) {
-                        throw new SQLException("Invalid sale item.");
+                        throw new IllegalStateException("Invalid sale item.");
                     }
 
                     calculatedTotal += item.getLineTotal();
@@ -89,7 +89,7 @@ public class SaleDAO {
                     try (ResultSet keys = ps.getGeneratedKeys()) {
 
                         if (!keys.next()) {
-                            throw new SQLException(
+                            throw new IllegalStateException(
                                     "Could not generate sale ID.");
                         }
 
@@ -110,7 +110,7 @@ public class SaleDAO {
                         try (ResultSet rs = ps.executeQuery()) {
 
                             if (!rs.next()) {
-                                throw new SQLException(
+                                throw new IllegalStateException(
                                         "Product not found: "
                                                 + item.getProductId());
                             }
@@ -120,7 +120,7 @@ public class SaleDAO {
                     }
 
                     if (availableStock < item.getQuantity()) {
-                        throw new SQLException(
+                        throw new IllegalStateException(
                                 "Insufficient stock for product ID: "
                                         + item.getProductId());
                     }
@@ -133,7 +133,7 @@ public class SaleDAO {
                         ps.setInt(3, item.getQuantity());
 
                         if (ps.executeUpdate() != 1) {
-                            throw new SQLException(
+                            throw new IllegalStateException(
                                     "Stock update failed.");
                         }
                     }
@@ -163,10 +163,17 @@ public class SaleDAO {
 
                 return true;
 
+            } catch (SQLException e) {
+
+                rollbackQuietly(con);
+                throw new RuntimeException(
+                        "Database error while saving sale.", e
+                );
+
             } catch (Exception e) {
 
                 // Reverse all changes if anything fails
-                con.rollback();
+                rollbackQuietly(con);
 
                 System.out.println("SALE FAILED. TRANSACTION ROLLED BACK.");
                 e.printStackTrace();
@@ -178,9 +185,17 @@ public class SaleDAO {
             }
 
         } catch (SQLException e) {
-            System.out.println("DATABASE ERROR WHILE SAVING SALE.");
+            throw new RuntimeException(
+                    "Database error while saving sale.", e
+            );
+        }
+    }
+
+    private static void rollbackQuietly(Connection con) {
+        try {
+            con.rollback();
+        } catch (SQLException e) {
             e.printStackTrace();
-            return false;
         }
     }
 }

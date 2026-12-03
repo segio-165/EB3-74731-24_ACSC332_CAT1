@@ -9,7 +9,8 @@ import com.ndagani.model.Sale;
 import com.ndagani.model.SaleItem;
 import com.ndagani.payment.CashPayment;
 import com.ndagani.payment.MpesaPayment;
-import com.ndagani.payment.PaymentMethod;
+import com.ndagani.payment.Payment;
+import com.ndagani.payment.Receipt;
 
 import javafx.beans.property.ReadOnlyDoubleWrapper;
 import javafx.beans.property.ReadOnlyIntegerWrapper;
@@ -490,9 +491,7 @@ public class PosScreen {
             return;
         }
 
-        PaymentMethod payment;
-
-        double change = 0;
+        Payment payment;
 
         // ================= CASH PAYMENT =================
 
@@ -519,29 +518,19 @@ public class PosScreen {
                 return;
             }
 
-            try {
+            double amount;
 
-                double amount = Double.parseDouble(
+            try {
+                amount = Double.parseDouble(
                         amountText.trim()
                 );
-
-                CashPayment cash = new CashPayment(amount);
-
-                if (!cash.validatePayment(total)) {
-
-                    showAlert("Insufficient cash payment.");
-                    return;
-                }
-
-                change = cash.calculateChange(total);
-
-                payment = cash;
-
             } catch (NumberFormatException e) {
 
                 showAlert("Enter a valid cash amount.");
                 return;
             }
+
+            payment = new CashPayment(amount);
 
         } else {
 
@@ -568,15 +557,16 @@ public class PosScreen {
                 return;
             }
 
-            MpesaPayment mpesa = new MpesaPayment(code);
+            payment = new MpesaPayment(code);
+        }
 
-            if (!mpesa.validatePayment(total)) {
+        Receipt paymentReceipt;
 
-                showAlert("Invalid M-Pesa transaction code.");
-                return;
-            }
-
-            payment = mpesa;
+        try {
+            paymentReceipt = payment.process(total);
+        } catch (IllegalArgumentException e) {
+            showAlert(e.getMessage());
+            return;
         }
 
         // ================= CREATE SALE RECORD =================
@@ -585,8 +575,8 @@ public class PosScreen {
                 0,
                 user.getUserId(),
                 LocalDateTime.now(),
-                payment.getPaymentType(),
-                payment.getReferenceCode(),
+                paymentReceipt.getPaymentType(),
+                paymentReceipt.getReferenceCode(),
                 total
         );
 
@@ -618,20 +608,20 @@ public class PosScreen {
                     + "SALES RECEIPT\n"
                     + "--------------------------\n"
                     + "Cashier: " + user.getUsername() + "\n"
-                    + "Payment: " + payment.getPaymentType() + "\n"
+                    + "Payment: " + paymentReceipt.getPaymentType() + "\n"
                     + "Total: KSh "
                     + String.format("%.2f", total) + "\n";
 
-            if (payment.getPaymentType().equals("CASH")) {
+            if (paymentReceipt.getPaymentType().equals("CASH")) {
 
                 receipt += "Change: KSh "
-                        + String.format("%.2f", change)
+                        + String.format("%.2f", paymentReceipt.getChangeDue())
                         + "\n";
 
             } else {
 
                 receipt += "M-Pesa Code: "
-                        + payment.getReferenceCode()
+                        + paymentReceipt.getReferenceCode()
                         + "\n";
             }
 

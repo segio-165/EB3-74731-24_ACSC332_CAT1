@@ -75,7 +75,9 @@ public class ProductDAO {
             }
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new RuntimeException(
+                    "Database error while searching products.", e
+            );
         }
 
         return products;

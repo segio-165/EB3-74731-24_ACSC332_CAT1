@@ -23,7 +23,17 @@ public class SaleTest {
         SaleDAO saleDAO = new SaleDAO();
 
         // Find the cashier
-        User cashier = userDAO.getUserByUsername("cashier1");
+        User cashier;
+
+        try {
+            cashier = userDAO.getUserByUsername("cashier1");
+        } catch (RuntimeException e) {
+            System.out.println(
+                    "Database error while loading cashier: "
+                            + e.getMessage()
+            );
+            return;
+        }
 
         if (cashier == null) {
             System.out.println("Cashier account not found.");
@@ -73,13 +83,20 @@ public class SaleTest {
         System.out.println("Quantity: " + quantity);
         System.out.println("Total: KSh " + lineTotal);
 
-        boolean success = saleDAO.saveSale(sale, items);
+        try {
 
-        if (success) {
-            System.out.println("SALE TEST PASSED!");
-            System.out.println("Generated sale ID: " + sale.getSaleId());
-        } else {
+            boolean success = saleDAO.saveSale(sale, items);
+
+            if (success) {
+                System.out.println("SALE TEST PASSED!");
+                System.out.println("Generated sale ID: " + sale.getSaleId());
+            } else {
+                System.out.println("SALE TEST FAILED!");
+            }
+
+        } catch (RuntimeException e) {
             System.out.println("SALE TEST FAILED!");
+            e.printStackTrace();
         }
     }
 }

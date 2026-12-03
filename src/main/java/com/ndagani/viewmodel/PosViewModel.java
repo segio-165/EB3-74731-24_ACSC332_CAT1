@@ -40,7 +40,6 @@ public class PosViewModel {
     private final ObservableList<CartItem> cart =
             FXCollections.observableArrayList();
 
-    private final StringProperty searchText = new SimpleStringProperty("");
     private final DoubleProperty total = new SimpleDoubleProperty(0);
     private final StringBinding totalText = Bindings.createStringBinding(
             () -> String.format("TOTAL: KSh %.2f", total.get()),
@@ -85,10 +84,6 @@ public class PosViewModel {
 
     public ObservableList<CartItem> cart() {
         return cart;
-    }
-
-    public StringProperty searchTextProperty() {
-        return searchText;
     }
 
     public DoubleProperty totalProperty() {

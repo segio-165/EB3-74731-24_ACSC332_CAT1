@@ -23,7 +23,16 @@ public class UserTest {
         System.out.print("Enter password: ");
         String password = scanner.nextLine();
 
-        User user = userDAO.login(username, password);
+        User user;
+
+        try {
+            user = userDAO.login(username, password);
+        } catch (RuntimeException e) {
+            System.out.println("\nLOGIN FAILED!");
+            System.out.println("Database error: " + e.getMessage());
+            scanner.close();
+            return;
+        }
 
         if (user != null) {
 

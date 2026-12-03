@@ -2,6 +2,7 @@
 
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
@@ -25,6 +26,10 @@
         <TextField fx:id="searchField"
                    styleClass="pos-search"
                    promptText="Search by name or category"/>
+        <ProgressIndicator fx:id="searchProgress"
+                           visible="false"
+                           prefWidth="24"
+                           prefHeight="24"/>
     </HBox>
 
     <VBox fx:id="productSection" styleClass="pos-section" spacing="8">
@@ -43,6 +48,10 @@
         <HBox styleClass="pos-controls" alignment="CENTER_LEFT" spacing="10">
             <Button fx:id="removeButton" text="REMOVE SELECTED" styleClass="pos-secondary"/>
             <Button fx:id="clearButton" text="CLEAR CART" styleClass="pos-secondary"/>
+            <ProgressIndicator fx:id="checkoutProgress"
+                               visible="false"
+                               prefWidth="24"
+                               prefHeight="24"/>
             <Button fx:id="checkoutButton" text="CHECKOUT" styleClass="pos-primary"/>
             <Label fx:id="totalLabel" styleClass="pos-total"/>
         </HBox>

@@ -53,7 +53,7 @@ public class LoginViewModel {
         String user = username.get().trim();
         String pass = password.get();
 
-        if (user.isEmpty() || pass.isEmpty()) {
+        if (user.isEmpty() || pass.isBlank()) {
             setError("Please enter username and password.");
             return false;
         }
@@ -65,6 +65,7 @@ public class LoginViewModel {
 
             if (authenticated != null) {
                 authenticatedUser.set(authenticated);
+                password.set("");
                 message.set("");
                 messageStyle.set("");
                 return true;

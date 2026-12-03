@@ -8,6 +8,7 @@ import com.ndagani.model.Product;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.math.BigDecimal;
 import java.util.List;
 
 public class BackOfficeFrame extends JFrame {
@@ -20,6 +21,7 @@ public class BackOfficeFrame extends JFrame {
     private JTable productTable;
     private JTable salesTable;
     private JTable lowStockTable;
+    private JLabel salesSummaryLabel;
 
     // Table models
     private DefaultTableModel tableModel;
@@ -466,6 +468,15 @@ public class BackOfficeFrame extends JFrame {
         salesTable = new JTable(salesTableModel);
         salesTable.setRowHeight(27);
 
+        JPanel summaryPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+
+        salesSummaryLabel = new JLabel("Total Sales: -");
+        salesSummaryLabel.setFont(new Font("Arial", Font.BOLD, 14));
+
+        summaryPanel.add(salesSummaryLabel);
+
+        panel.add(summaryPanel, BorderLayout.NORTH);
+
         panel.add(
                 new JScrollPane(salesTable),
                 BorderLayout.CENTER
@@ -506,6 +517,30 @@ public class BackOfficeFrame extends JFrame {
         } catch (Exception e) {
 
             showError("Could not load sales records", e);
+        }
+
+        loadSalesSummary();
+    }
+
+    // Load total sales summary across all sales
+    private void loadSalesSummary() {
+
+        try {
+
+            Object[] summary = salesDAO.getSalesSummary();
+
+            int totalSales = (Integer) summary[0];
+            BigDecimal revenue = (BigDecimal) summary[1];
+
+            salesSummaryLabel.setText(
+                    "Total Sales: " + totalSales
+                            + " | Revenue: KSh "
+                            + String.format("%.2f", revenue.doubleValue())
+            );
+
+        } catch (Exception e) {
+
+            salesSummaryLabel.setText("Total Sales: unavailable");
         }
     }
 
