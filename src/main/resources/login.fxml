@@ -6,9 +6,13 @@
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.shape.Circle?>
+<?import javafx.scene.shape.Ellipse?>
+<?import javafx.scene.shape.Polygon?>
+<?import javafx.scene.shape.Rectangle?>
 
 <BorderPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
@@ -23,9 +27,18 @@
             <Circle radius="75" fill="#38bdf8" opacity="0.14" translateX="-125" translateY="-45"/>
             <Circle radius="48" fill="#facc15" opacity="0.14" translateX="95" translateY="95"/>
             <Circle radius="32" fill="#ffffff" opacity="0.10" translateX="-45" translateY="155"/>
+            <Circle radius="26" fill="#facc15" opacity="0.20" translateX="-70" translateY="60"/>
+            <Circle radius="40" fill="#38bdf8" opacity="0.16" translateX="70" translateY="-60"/>
+            <Circle radius="18" fill="#ffffff" opacity="0.14" translateX="40" translateY="120"/>
 
             <VBox fx:id="brandContent" alignment="CENTER" spacing="18">
-                <Label fx:id="logoMark" text="NA" styleClass="brand-logo"/>
+                <StackPane fx:id="logoMark" styleClass="brand-logo" prefWidth="84" prefHeight="84">
+                    <Pane prefWidth="84" prefHeight="84">
+                        <Polygon points="22,40,42,24,62,40" fill="#dc2626"/>
+                        <Rectangle x="26" y="40" width="32" height="22" fill="#f8fafc" arcWidth="6" arcHeight="6"/>
+                        <Rectangle x="38" y="50" width="8" height="12" fill="#16a34a"/>
+                    </Pane>
+                </StackPane>
                 <Label text="NDAGANI AGROVET" styleClass="brand-title"/>
                 <Label text="Point of Sale Management System" styleClass="brand-subtitle"/>
                 <Label text="Smart  •  Fast  •  Secure" styleClass="brand-tagline"/>
@@ -44,10 +57,43 @@
             <Circle radius="130" fill="#22c55e" opacity="0.10" translateX="-190" translateY="-150"/>
             <Circle radius="90" fill="#3b82f6" opacity="0.10" translateX="190" translateY="140"/>
             <Circle radius="55" fill="#facc15" opacity="0.10" translateX="120" translateY="-120"/>
+            <Circle radius="38" fill="#22c55e" opacity="0.12" translateX="-140" translateY="120"/>
+            <Circle radius="26" fill="#facc15" opacity="0.12" translateX="150" translateY="-110"/>
 
             <VBox fx:id="loginCard" styleClass="login-card" alignment="CENTER" spacing="18">
+                <Pane fx:id="farmScene" prefWidth="354" prefHeight="140">
+                    <Circle fx:id="sun" centerX="54" centerY="34" radius="15" fill="#facc15" opacity="0.95"/>
+                    <Ellipse fx:id="cloud1" centerX="150" centerY="30" radiusX="24" radiusY="9" fill="#ffffff" opacity="0.85"/>
+                    <Ellipse fx:id="cloud2" centerX="252" centerY="22" radiusX="18" radiusY="7" fill="#ffffff" opacity="0.7"/>
+                    <Polygon points="0,128,72,96,148,128,236,100,354,128,354,140,0,140" fill="#166534" opacity="0.55"/>
+                    <Rectangle x="0" y="124" width="354" height="16" fill="#14532d" opacity="0.9"/>
+                    <Rectangle x="0" y="132" width="354" height="8" fill="#15803d" opacity="0.8"/>
+                    <Rectangle x="286" y="80" width="56" height="40" fill="#f8fafc" arcWidth="6" arcHeight="6"/>
+                    <Polygon points="280,80,314,60,348,80" fill="#dc2626"/>
+                    <Rectangle x="294" y="92" width="8" height="8" fill="#93c5fd"/>
+                    <Rectangle x="308" y="94" width="12" height="26" fill="#16a34a"/>
+                    <Pane fx:id="farmer" layoutX="118" layoutY="62" prefWidth="40" prefHeight="56">
+                        <Polygon points="8,12,20,4,32,12" fill="#92400e"/>
+                        <Rectangle x="6" y="12" width="28" height="4" fill="#92400e"/>
+                        <Circle centerX="20" centerY="20" radius="7" fill="#fcd9b8"/>
+                        <Rectangle x="12" y="28" width="16" height="18" fill="#1d4ed8" arcWidth="6" arcHeight="6"/>
+                        <Rectangle x="14" y="46" width="5" height="8" fill="#1e293b"/>
+                        <Rectangle x="21" y="46" width="5" height="8" fill="#1e293b"/>
+                    </Pane>
+                    <Pane fx:id="crops" layoutX="36" layoutY="108" prefWidth="120" prefHeight="18">
+                        <Rectangle x="4" y="6" width="4" height="12" fill="#22c55e"/>
+                        <Rectangle x="16" y="2" width="4" height="16" fill="#4ade80"/>
+                        <Rectangle x="28" y="8" width="4" height="10" fill="#eab308"/>
+                        <Rectangle x="44" y="4" width="4" height="14" fill="#22c55e"/>
+                        <Rectangle x="60" y="8" width="4" height="10" fill="#4ade80"/>
+                        <Rectangle x="76" y="2" width="4" height="16" fill="#eab308"/>
+                        <Rectangle x="92" y="6" width="4" height="12" fill="#22c55e"/>
+                        <Rectangle x="104" y="4" width="4" height="14" fill="#4ade80"/>
+                    </Pane>
+                </Pane>
                 <Label text="Welcome back" styleClass="welcome-label"/>
                 <Label text="Sign in to continue" styleClass="login-heading"/>
+                <Label text="POINT OF SALE" styleClass="pos-badge"/>
 
                 <HBox fx:id="statusRow" styleClass="status-row" alignment="CENTER_LEFT" spacing="8">
                     <Circle fx:id="statusDot" radius="5" fill="#22c55e"/>
@@ -66,7 +112,7 @@
 
                 <Button fx:id="loginButton" text="Sign In" styleClass="login-button"/>
                 <Label fx:id="messageLabel" styleClass="login-message"/>
-                <Label text="Secure staff access  •  Nd agani Agrovet" styleClass="login-footer"/>
+                <Label text="Secure staff access  •  Ndagani Agrovet" styleClass="login-footer"/>
             </VBox>
         </StackPane>
     </right>
