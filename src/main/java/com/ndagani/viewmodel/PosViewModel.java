@@ -6,6 +6,9 @@ import com.ndagani.model.Product;
 import com.ndagani.model.Sale;
 import com.ndagani.model.SaleItem;
 import com.ndagani.model.User;
+import javafx.beans.InvalidationListener;
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.StringBinding;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.IntegerProperty;
@@ -14,13 +17,17 @@ import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.concurrent.Task;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class PosViewModel {
 
@@ -35,21 +42,40 @@ public class PosViewModel {
 
     private final StringProperty searchText = new SimpleStringProperty("");
     private final DoubleProperty total = new SimpleDoubleProperty(0);
-    private final StringProperty totalText =
-            new SimpleStringProperty("TOTAL: KSh 0.00");
+    private final StringBinding totalText = Bindings.createStringBinding(
+            () -> String.format("TOTAL: KSh %.2f", total.get()),
+            total
+    );
+    private final BooleanProperty cartEmpty = new SimpleBooleanProperty(true);
     private final StringProperty message = new SimpleStringProperty("");
     private final BooleanProperty busy = new SimpleBooleanProperty(false);
+    private final Map<CartItem, InvalidationListener> cartItemListeners =
+            new HashMap<>();
 
     private User cashier;
 
     public PosViewModel() {
 
-        searchText.addListener(
-                (observable, oldValue, newValue) -> refreshProducts()
-        );
-
         cart.addListener(
-                (ListChangeListener<CartItem>) change -> updateTotal()
+                (ListChangeListener<CartItem>) change -> {
+                    while (change.next()) {
+                        for (CartItem removed : change.getRemoved()) {
+                            InvalidationListener listener =
+                                    cartItemListeners.remove(removed);
+                            if (listener != null) {
+                                removed.subtotalProperty()
+                                        .removeListener(listener);
+                            }
+                        }
+                        for (CartItem added : change.getAddedSubList()) {
+                            InvalidationListener listener =
+                                    observable -> updateTotal();
+                            cartItemListeners.put(added, listener);
+                            added.subtotalProperty().addListener(listener);
+                        }
+                    }
+                    updateTotal();
+                }
         );
     }
 
@@ -69,8 +95,12 @@ public class PosViewModel {
         return total;
     }
 
-    public StringProperty totalTextProperty() {
+    public ObservableValue<String> totalTextProperty() {
         return totalText;
+    }
+
+    public BooleanProperty cartEmptyProperty() {
+        return cartEmpty;
     }
 
     public StringProperty messageProperty() {
@@ -95,20 +125,25 @@ public class PosViewModel {
 
     public void setCashier(User cashier) {
         this.cashier = cashier;
-        refreshProducts();
     }
 
-    public void refreshProducts() {
+    public Task<List<Product>> createProductSearchTask(String query) {
+        return new Task<>() {
+            @Override
+            protected List<Product> call() {
+                return productDAO.searchProducts(query);
+            }
+        };
+    }
 
-        try {
-            List<Product> result =
-                    productDAO.searchProducts(searchText.get());
+    public void setProducts(List<Product> products) {
+        this.products.setAll(products);
+        setMessage("");
+    }
 
-            products.setAll(result);
-
-        } catch (RuntimeException e) {
-            setMessage("Could not load products.");
-        }
+    public int getCartQuantity(int productId) {
+        CartItem item = findCartItem(productId);
+        return item == null ? 0 : item.getQuantity();
     }
 
     public void addToCart(Product product, int quantity) {
@@ -165,70 +200,85 @@ public class PosViewModel {
         setMessage("");
     }
 
-    public String checkout(String paymentMethod, String referenceCode) {
+    public Task<Sale> createCheckoutTask(
+            String paymentMethod,
+            String referenceCode
+    ) {
 
         if (cart.isEmpty()) {
-            setMessage("Your shopping cart is empty.");
-            return null;
+            throw new IllegalStateException("Your shopping cart is empty.");
         }
 
         if (cashier == null) {
-            setMessage("Cashier is not set.");
-            return null;
+            throw new IllegalStateException("Cashier is not set.");
         }
 
-        busy.set(true);
+        Sale sale = new Sale(
+                0,
+                cashier.getUserId(),
+                LocalDateTime.now(),
+                paymentMethod,
+                referenceCode,
+                calculateCartTotal()
+        );
 
-        try {
+        List<SaleItem> saleItems = new ArrayList<>();
 
-            Sale sale = new Sale(
+        for (CartItem item : cart) {
+            saleItems.add(new SaleItem(
                     0,
-                    cashier.getUserId(),
-                    LocalDateTime.now(),
-                    paymentMethod,
-                    referenceCode,
-                    total.get()
-            );
-
-            List<SaleItem> saleItems = new ArrayList<>();
-
-            for (CartItem item : cart) {
-
-                saleItems.add(new SaleItem(
-                        0,
-                        item.getProduct().getProductId(),
-                        item.getQuantity(),
-                        item.getSubtotal()
-                ));
-            }
-
-            boolean saved = saleDAO.saveSale(sale, saleItems);
-
-            if (!saved) {
-                setMessage("Sale could not be completed.");
-                return null;
-            }
-
-            String receipt = buildReceipt(
-                    paymentMethod,
-                    referenceCode,
-                    sale.getTotal()
-            );
-
-            cart.clear();
-            refreshProducts();
-            setMessage("");
-
-            return receipt;
-
-        } catch (RuntimeException e) {
-
-            setMessage("Sale could not be completed: " + e.getMessage());
-            return null;
-
-        } finally {
-            busy.set(false);
+                    item.getProduct().getProductId(),
+                    item.getQuantity(),
+                    item.getSubtotal()
+            ));
         }
+
+        return new Task<>() {
+            @Override
+            protected Sale call() {
+                boolean saved = saleDAO.saveSale(sale, saleItems);
+
+                if (!saved) {
+                    throw new RuntimeException("Sale could not be completed.");
+                }
+
+                return sale;
+            }
+        };
+    }
+
+    public void completeCheckout() {
+        cart.clear();
+        setMessage("");
+    }
+
+    public String buildReceipt(Sale sale) {
+
+        StringBuilder receipt = new StringBuilder();
+
+        receipt.append("NDAGANI AGROVET\n");
+        receipt.append("SALES RECEIPT\n");
+        receipt.append("--------------------------\n");
+        receipt.append("Cashier: ")
+                .append(cashier.getUsername())
+                .append("\n");
+        receipt.append("Payment: ")
+                .append(sale.getPaymentMethod())
+                .append("\n");
+        receipt.append("Total: KSh ")
+                .append(String.format("%.2f", sale.getTotal()))
+                .append("\n");
+
+        if ("MPESA".equals(sale.getPaymentMethod())) {
+            receipt.append("M-Pesa Code: ")
+                    .append(sale.getMpesaCode())
+                    .append("\n");
+        }
+
+        receipt.append("--------------------------\n");
+        receipt.append("Thank you for shopping with us!");
+
+        return receipt.toString();
     }
 
     private CartItem findCartItem(int productId) {
@@ -243,49 +293,19 @@ public class PosViewModel {
         return null;
     }
 
-    private void updateTotal() {
-
+    private double calculateCartTotal() {
         double sum = 0;
 
         for (CartItem item : cart) {
             sum += item.getSubtotal();
         }
 
-        total.set(sum);
-        totalText.set(String.format("TOTAL: KSh %.2f", sum));
+        return sum;
     }
 
-    private String buildReceipt(
-            String paymentMethod,
-            String referenceCode,
-            double saleTotal
-    ) {
-
-        StringBuilder receipt = new StringBuilder();
-
-        receipt.append("NDAGANI AGROVET\n");
-        receipt.append("SALES RECEIPT\n");
-        receipt.append("--------------------------\n");
-        receipt.append("Cashier: ")
-                .append(cashier.getUsername())
-                .append("\n");
-        receipt.append("Payment: ")
-                .append(paymentMethod)
-                .append("\n");
-        receipt.append("Total: KSh ")
-                .append(String.format("%.2f", saleTotal))
-                .append("\n");
-
-        if ("MPESA".equals(paymentMethod)) {
-            receipt.append("M-Pesa Code: ")
-                    .append(referenceCode)
-                    .append("\n");
-        }
-
-        receipt.append("--------------------------\n");
-        receipt.append("Thank you for shopping with us!");
-
-        return receipt.toString();
+    private void updateTotal() {
+        total.set(calculateCartTotal());
+        cartEmpty.set(cart.isEmpty());
     }
 
     public static class CartItem {
