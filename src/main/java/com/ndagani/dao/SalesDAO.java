@@ -13,7 +13,14 @@ import java.util.List;
 
 public class SalesDAO {
 
-    // Retrieve completed sales with cashier information
+    /**
+     * Retrieves all completed sales joined with the cashier's username,
+     * ordered from most recent to oldest.
+     *
+     * @return a list of rows, each containing sale ID, username, sale time,
+     *         payment method, M-Pesa code and total
+     * @throws Exception if a database error occurs
+     */
     public List<Object[]> getSalesRecords() throws Exception {
 
         List<Object[]> records = new ArrayList<>();
@@ -52,7 +59,14 @@ public class SalesDAO {
         return records;
     }
 
-    // Retrieve total sales count and revenue across all sales
+    /**
+     * Retrieves the total number of sales and the combined revenue across
+     * all recorded sales.
+     *
+     * @return an array where index 0 is the sale count and index 1 is the
+     *         total revenue as a {@link BigDecimal}
+     * @throws Exception if a database error occurs
+     */
     public Object[] getSalesSummary() throws Exception {
 
         String sql = """
@@ -76,7 +90,13 @@ public class SalesDAO {
         return new Object[]{0, BigDecimal.ZERO};
     }
 
-    // Retrieve products that have reached their reorder level
+    /**
+     * Retrieves products whose current stock has reached or fallen below
+     * their reorder level, ordered by lowest stock first.
+     *
+     * @return a list of products that need restocking
+     * @throws Exception if a database error occurs
+     */
     public List<Product> getLowStockProducts() throws Exception {
 
         List<Product> products = new ArrayList<>();

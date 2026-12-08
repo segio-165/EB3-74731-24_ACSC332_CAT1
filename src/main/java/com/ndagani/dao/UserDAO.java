@@ -17,7 +17,13 @@ public class UserDAO {
     private static final List<String> VALID_ROLES =
             List.of("CASHIER", "SUPERVISOR", "ADMIN");
 
-    // Find a user using their username
+    /**
+     * Retrieves a user record by username, including the stored password hash.
+     *
+     * @param username the username to look up
+     * @return the matching user, or {@code null} if no user exists with that username
+     * @throws RuntimeException if a database error occurs
+     */
     public User getUserByUsername(String username) {
 
         String sql = "SELECT * FROM users WHERE username = ?";
@@ -48,12 +54,24 @@ public class UserDAO {
         return null;
     }
 
-    // Verify a password stored using PBKDF2
+    /**
+     * Verifies a plain-text password against a stored PBKDF2 hash.
+     *
+     * @param password the plain-text password to check
+     * @param storedHash the stored hash in the format produced by {@link PasswordHasher#hashPassword(String)}
+     * @return {@code true} if the password matches the stored hash
+     */
     public boolean verifyPassword(String password, String storedHash) {
         return PasswordHasher.verifyPassword(password, storedHash);
     }
 
-    // Authenticate a user
+    /**
+     * Authenticates a user by username and password.
+     *
+     * @param username the username to authenticate
+     * @param password the plain-text password to verify
+     * @return the authenticated user with the password hash cleared, or {@code null} if authentication fails
+     */
     public User login(String username, String password) {
 
         if (username == null || username.isBlank()
@@ -75,7 +93,15 @@ public class UserDAO {
         return null;
     }
 
-    // Create a user with a salted PBKDF2 password hash
+    /**
+     * Creates a new user account with a salted PBKDF2 password hash.
+     *
+     * @param username the desired username
+     * @param password the plain-text password to hash and store
+     * @param role the user's role; must be CASHIER, SUPERVISOR or ADMIN
+     * @return {@code true} if the user was created, {@code false} if the input is invalid
+     * @throws RuntimeException if a database error occurs
+     */
     public boolean createUser(String username, String password, String role) {
 
         if (username == null || username.isBlank()
@@ -113,7 +139,14 @@ public class UserDAO {
         }
     }
 
-    // Update a user's password using a salted PBKDF2 hash
+    /**
+     * Replaces a user's password with a new salted PBKDF2 hash.
+     *
+     * @param userId the ID of the user whose password is being changed
+     * @param newPassword the new plain-text password to hash and store
+     * @return {@code true} if the password was updated, {@code false} if the input is invalid
+     * @throws RuntimeException if a database error occurs
+     */
     public boolean updatePassword(int userId, String newPassword) {
 
         if (userId <= 0
@@ -144,7 +177,14 @@ public class UserDAO {
         }
     }
 
-    // Change a user's password after verifying the current password
+    /**
+     * Changes a user's password after verifying their current password.
+     *
+     * @param username the username of the account being changed
+     * @param currentPassword the current plain-text password, used for verification
+     * @param newPassword the new plain-text password to store
+     * @return {@code true} if the password was changed, {@code false} if verification fails
+     */
     public boolean changePassword(
             String username,
             String currentPassword,

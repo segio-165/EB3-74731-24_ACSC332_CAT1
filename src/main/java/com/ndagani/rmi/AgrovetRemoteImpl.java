@@ -16,6 +16,11 @@ public class AgrovetRemoteImpl extends UnicastRemoteObject
     private final ProductDAO productDAO;
     private final UserDAO userDAO;
 
+    /**
+     * Creates the remote service implementation and its DAO dependencies.
+     *
+     * @throws RemoteException if the remote object cannot be exported
+     */
     public AgrovetRemoteImpl() throws RemoteException {
         super();
 
@@ -23,6 +28,12 @@ public class AgrovetRemoteImpl extends UnicastRemoteObject
         userDAO = new UserDAO();
     }
 
+    /**
+     * Retrieves all products from the database on behalf of a remote client.
+     *
+     * @return a list containing every product in the catalogue
+     * @throws RemoteException if the products cannot be retrieved
+     */
     @Override
     public List<Product> getAllProducts() throws RemoteException {
         try {
@@ -34,6 +45,13 @@ public class AgrovetRemoteImpl extends UnicastRemoteObject
         }
     }
 
+    /**
+     * Retrieves a single product by its ID on behalf of a remote client.
+     *
+     * @param productId the ID of the product to retrieve; must be positive
+     * @return the matching product
+     * @throws RemoteException if the ID is invalid or the product cannot be retrieved
+     */
     @Override
     public Product getProductById(int productId)
             throws RemoteException {
@@ -56,11 +74,31 @@ public class AgrovetRemoteImpl extends UnicastRemoteObject
         }
     }
 
+    /**
+     * Returns a status message confirming the RMI service is running.
+     *
+     * @return a confirmation message
+     * @throws RemoteException if remote communication fails
+     */
     @Override
     public String testConnection() throws RemoteException {
         return "Nd agani Agrovet RMI Server is running successfully!";
     }
 
+    /**
+     * Updates a product's stock quantity on behalf of a remote client.
+     * Authenticates the supplied credentials and only allows users with the
+     * SUPERVISOR or ADMIN role to perform the update.
+     *
+     * @param productId the ID of the product whose stock is being updated; must be positive
+     * @param newStock the new stock quantity; must not be negative
+     * @param username the username used to authenticate the request
+     * @param password the password used to authenticate the request
+     * @return {@code true} if the stock was updated successfully
+     * @throws RemoteException if the input is invalid, authentication fails,
+     *         the role is not permitted, the product is not found, or the
+     *         update cannot be completed
+     */
     @Override
     public boolean updateStock(
             int productId,

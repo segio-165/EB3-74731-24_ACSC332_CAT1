@@ -16,7 +16,18 @@ import java.util.List;
 
 public class SaleDAO {
 
-    // Save a complete sale using a database transaction
+    /**
+     * Saves a complete sale and its items inside a single database transaction.
+     * Inserts the sale record, verifies stock for every item, reduces product
+     * quantities and writes the sale items. If any step fails the whole
+     * transaction is rolled back so no partial data is left behind.
+     *
+     * @param sale the sale information (user, payment method, M-Pesa code); its
+     *             sale ID and total are populated on success
+     * @param items the products and quantities included in the sale
+     * @return {@code true} if the sale was committed successfully, {@code false} otherwise
+     * @throws RuntimeException if a database error occurs
+     */
     public boolean saveSale(Sale sale, List<SaleItem> items) {
 
         if (sale == null || items == null || items.isEmpty()) {

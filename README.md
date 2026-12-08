@@ -31,7 +31,7 @@ There are four main components:
 
 - **JavaFX POS Client** — the sales screen: product selection, cart, payments, receipts.
 - **Swing Back-Office** — product and user management plus sales reports.
-- **RMI Head-Office Service** — exposes remote methods (`getAllProducts`, `getProductById`, `updateStock`, `testConnection`) so outside clients can pull product data or push stock updates. In my implementation the service runs on the shop's side and reaches MySQL through the same DAO classes the rest of the app uses.
+- **RMI Head-Office Service** (`HeadOfficeService`) — remote clients call `getPriceUpdates()` to pull the latest product prices and `submitDailyTotal(branchCode, date, total)` to send the day's sales total back to Head Office. Price updates travel as `PriceUpdate` objects — immutable and `Serializable`. A second service (`AgrovetService`) exposes product lookups and role-checked stock updates. Both run on the shop's side and reach MySQL through the same DAO classes the rest of the app uses.
 - **MySQL Database** — four tables: `users`, `products`, `sales`, `sale_items`.
 
 ```mermaid
@@ -65,7 +65,7 @@ flowchart TD
 3. Open the project in IntelliJ and let Maven download the dependencies.
 4. Fill in `db.properties` with your MySQL login.
 5. Reload the Maven project.
-6. Start the RMI server first — run `com.ndagani.rmi.RMIServer`. It registers `AgrovetService` on port 1099.
+6. Start the RMI server first — run `com.ndagani.rmi.RMIServer`. It registers `AgrovetService` and `HeadOfficeService` on port 1099.
 7. Run `com.ndagani.app.MainApp` for the JavaFX login + POS.
 8. Run `com.ndagani.app.BackOfficeFrame` when you need the Swing Back-Office.
 9. Log in with an account that has the role you want to test.
