@@ -19,7 +19,7 @@ The system has three roles, and what you can do depends on who you log in as:
 
 **Cashier** — this is the person at the counter. They ring up sales in the POS, take cash or M-Pesa, and that's mostly it. They don't see the back-office at all.
 
-**Supervisor** — can do everything a cashier does, plus check stock levels and use the Back-Office to manage products. They also sync data with Head Office through the RMI service.
+a**Supervisor** — can do everything a cashier does, plus check stock levels and use the Back-Office to manage products. They also sync data with Head Office through the RMI service.
 
 **Administrator** — basically a supervisor with extra powers: managing products, managing user accounts, viewing sales reports and keeping an eye on low stock.
 
@@ -101,3 +101,4 @@ An ORM maps Java objects to tables for you and saves you from writing SQL by han
 - **Project:** ACSC 332 CAT 1 — EB3-74731-24_ACSC332_CAT1
 - **Institution:** Chuka University
 - **System:** Ndagani Agrovet Point of Sale System
+
