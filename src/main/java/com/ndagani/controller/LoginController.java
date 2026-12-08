@@ -26,6 +26,7 @@ import java.util.function.Consumer;
 
 public class LoginController {
 
+    public Pane farmScene;
     @FXML
     private StackPane brandPanel;
 
